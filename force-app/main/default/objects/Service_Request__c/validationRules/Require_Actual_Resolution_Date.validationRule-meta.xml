@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Require_Actual_Resolution_Date</fullName>
+    <active>true</active>
+    <errorConditionFormula>AND(
+    ISPICKVAL(Request_Status__c, &quot;Resolved&quot;),
+    ISBLANK(Actual_Resolution_Date__c)
+)</errorConditionFormula>
+    <errorDisplayField>Actual_Resolution_Date__c</errorDisplayField>
+    <errorMessage>Enter the Actual Resolution Date before marking the request as Resolved.</errorMessage>
+</ValidationRule>

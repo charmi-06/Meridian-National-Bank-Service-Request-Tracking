@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Validate_SLA_Deadline</fullName>
+    <active>true</active>
+    <errorConditionFormula>AND(
+    NOT(ISBLANK(SLA_Deadline__c)),
+    SLA_Deadline__c &lt; CreatedDate
+)</errorConditionFormula>
+    <errorDisplayField>SLA_Deadline__c</errorDisplayField>
+    <errorMessage>SLA Deadline cannot be earlier than the request creation date.</errorMessage>
+</ValidationRule>

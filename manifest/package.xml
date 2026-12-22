@@ -1,0 +1,79 @@
+<Package xmlns="http://soap.sforce.com/2006/04/metadata">
+
+    <types>
+        <members>ServiceRequestAutoEscalationTest</members>
+        <members>ServiceRequestClosureValidationTest</members>
+        <members>ServiceRequestSLACalculationTest</members>
+        <name>ApexClass</name>
+    </types>
+
+    <types>
+        <members>ServiceRequestAutoEscalation</members>
+        <members>ServiceRequestClosureValidation</members>
+        <members>ServiceRequestSLACalculationTrigger</members>
+        <name>ApexTrigger</name>
+    </types>
+
+    <types>
+        <members>Automatic_Critical_Request_Escalation</members>
+        <members>Automatic_Service_Request_Assignment</members>
+        <members>Automatic_Service_Request_Closure</members>
+        <members>Register_Service_Request</members>
+        <members>SLA_Breach_Notification</members>
+        <members>Update_Service_Request</members>
+        <name>Flow</name>
+    </types>
+
+    <types>
+        <members>Branch__c</members>
+        <members>Customer__c</members>
+        <members>Request_Category__c</members>
+        <members>Request_Participant__c</members>
+        <members>Request_Update__c</members>
+        <members>Service_Request__c</members>
+        <name>CustomObject</name>
+    </types>
+
+    <types>
+        <members>Branch__c</members>
+        <members>Customer__c</members>
+        <members>Request_Category__c</members>
+        <members>Request_Participant__c</members>
+        <members>Request_Update__c</members>
+        <members>Service_Request__c</members>
+        <name>CustomTab</name>
+    </types>
+
+    <types>
+        <members>Branch_Manager</members>
+        <members>Branch_Service_Executive</members>
+        <name>PermissionSet</name>
+    </types>
+
+    <types>
+        <members>Branch_Service_Team</members>
+        <name>Queue</name>
+    </types>
+
+    <types>
+        <members>Meridian_National_Bank</members>
+        <name>CustomApplication</name>
+    </types>
+
+    <types>
+        <members>Meridian_National_Bank_UtilityBar</members>
+        <name>FlexiPage</name>
+    </types>
+
+    <types>
+        <members>Branch__c-Branch Layout</members>
+        <members>Customer__c-Customer Layout</members>
+        <members>Request_Category__c-Request Category Layout</members>
+        <members>Request_Participant__c-Request Participant Layout</members>
+        <members>Request_Update__c-Request Update Layout</members>
+        <members>Service_Request__c-Service Request Layout</members>
+        <name>Layout</name>
+    </types>
+
+    <version>67.0</version>
+</Package>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomApplication xmlns="http://soap.sforce.com/2006/04/metadata">
+    <brand>
+        <headerColor>#0070D2</headerColor>
+        <logo>anitslogo</logo>
+        <logoVersion>1</logoVersion>
+        <shouldOverrideOrgTheme>false</shouldOverrideOrgTheme>
+    </brand>
+    <description>Centralised application for managing branch customer service requests</description>
+    <formFactors>Small</formFactors>
+    <formFactors>Large</formFactors>
+    <isNavAutoTempTabsDisabled>false</isNavAutoTempTabsDisabled>
+    <isNavPersonalizationDisabled>false</isNavPersonalizationDisabled>
+    <isNavTabPersistenceDisabled>false</isNavTabPersistenceDisabled>
+    <isOmniPinnedViewEnabled>false</isOmniPinnedViewEnabled>
+    <label>Meridian National Bank</label>
+    <navType>Standard</navType>
+    <tabs>standard-home</tabs>
+    <tabs>Branch__c</tabs>
+    <tabs>Customer__c</tabs>
+    <tabs>Request_Category__c</tabs>
+    <tabs>Service_Request__c</tabs>
+    <tabs>Request_Update__c</tabs>
+    <tabs>Request_Participant__c</tabs>
+    <tabs>standard-report</tabs>
+    <tabs>standard-Dashboard</tabs>
+    <uiType>Lightning</uiType>
+    <utilityBar>Meridian_National_Bank_UtilityBar</utilityBar>
+</CustomApplication>

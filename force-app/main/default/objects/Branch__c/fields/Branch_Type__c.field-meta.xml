@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Branch_Type__c</fullName>
+    <label>Branch Type</label>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>-Main Branch</fullName>
+                <default>false</default>
+                <label>-Main Branch</label>
+            </value>
+            <value>
+                <fullName>-Regional Branch</fullName>
+                <default>false</default>
+                <label>-Regional Branch</label>
+            </value>
+            <value>
+                <fullName>-Sub Branch</fullName>
+                <default>false</default>
+                <label>-Sub Branch</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>
