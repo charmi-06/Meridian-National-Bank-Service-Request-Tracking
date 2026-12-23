@@ -1,58 +1,174 @@
-# Salesforce DX Project
+# Meridian National Bank: Branch Service Request Tracking
 
-Salesforce DX is a development approach that brings source-driven development, team collaboration, and continuous integration to the Salesforce Platform. Instead of working directly in an org through a web browser, you work with metadata as source files in a local DX project, track changes in version control, and deploy through automated processes.
+A Salesforce CRM app that records branch customer service requests and tracks each one against an SLA deadline.
 
-This project template gets you started with the tools and structure you need to build Salesforce applications using source control, scratch orgs, and the Salesforce CLI.
+## Data model
+| Object | Purpose |
+|---|---|
+| `Customer__c` | Customer details |
+| `Branch__c` | Branch details |
+| `Request_Category__c` | Request type and SLA hours |
+| `Service_Request__c` | The request (lookups to Customer, Branch, Category) |
+| `Request_Update__c` | Update history (master-detail to request) |
+| `Request_Participant__c` | Employees on a request (master-detail to request) |
 
-## Prerequisites
+## Workflow
+This is the intended process. See Known issues for steps that do not yet work as designed.
 
-Before you start, make sure you have:
+```mermaid
+flowchart TD
+    A[Customer raises a request] --> B[Staff create a Service Request]
+    B --> D[SLA deadline set from category]
+    D --> C{Validation rules pass?}
+    C -->|No| B
+    C -->|Yes| E[Request saved]
+    E --> F{High or Critical?}
+    F -->|Yes| G[Route to Branch Service Team]
+    F -->|No| H[Stays with owner]
+    G --> I[Work on the request]
+    H --> I
+    I --> J{Past deadline and unresolved?}
+    J -->|Yes| K[Escalate]
+    J -->|No| L[Resolve with resolution date]
+    K --> L
+    L --> M[Close with resolution notes]
+```
 
-- **Salesforce CLI** - Download from [developer.salesforce.com/tools/salesforcecli](https://developer.salesforce.com/tools/salesforcecli). See [Install Salesforce CLI](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_install_cli.htm) for details.
-- **VS Code with Salesforce Extension Pack** - See [Installation Instructions](https://developer.salesforce.com/docs/platform/sfvscode-extensions/guide/install.html) for details. Includes the Agentforce Vibes extension.
-- **A development org** - Sign up for a free Developer Edition org [here](https://developer.salesforce.com/signup).
-- **Dev Hub enabled** (optional, required to create scratch orgs) - You can enable Dev Hub in your development org under Setup > Dev Hub.  See [Provide Developers Access to Salesforce DX Tools](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_setup_dx_tools.htm).
+## Flows
+| Flow | Type | Purpose | Status |
+|---|---|---|---|
+| Register Service Request | Screen | Captures a new request and creates it with status New | Active |
+| Update Service Request | Screen | Changes the status of an existing request | Draft |
+| Automatic Critical Request Escalation | Before save, create and update | Escalates Critical requests and records the reason | Active |
+| Automatic Service Request Assignment | After save, create | Routes High and Critical requests to the Branch Service Team queue | Active |
+| Automatic Service Request Closure | After save, create and update | Closes a request once it is Resolved | Active |
+| SLA Breach Notification | After save with scheduled path | Checks for a breach at the SLA deadline | Active |
 
-## Project Structure
+## Apex triggers
+### SLA calculation: `ServiceRequestSLACalculationTrigger`
+Sets the SLA deadline from the category hours on create, or when the category changes.
 
-Your DX project follows this structure:
+```apex
+trigger ServiceRequestSLACalculationTrigger on Service_Request__c (before insert, before update) {
+    Set<Id> categoryIds = new Set<Id>();
 
-- **`force-app/main/default/`** - Your metadata source files live in this default package directory. You can configure additional package directories in the `sfdx-project.json` file.
-- **`config/`** - Scratch org definitions and project settings
-- **`scripts/`** - Automation scripts for common tasks
-- **`sfdx-project.json`** - Project manifest that defines package directories, namespace, API version, and other project-level settings
+    for (Service_Request__c request : Trigger.new) {
+        if (request.Request_Category__c != null &&
+            (Trigger.isInsert ||
+             request.Request_Category__c !=
+             Trigger.oldMap.get(request.Id).Request_Category__c)) {
 
-See [Salesforce DX Project Configuration](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_ws_config.htm).
+            categoryIds.add(request.Request_Category__c);
+        }
+    }
 
-## Get Started
+    if (categoryIds.isEmpty()) {
+        return;
+    }
 
-Ready to start developing? The [Get Started with Salesforce DX](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_get_started_dx.htm) guide walks you through your first project, from creating a scratch org to creating a simple Apex class or LWC to deploying your code to a sandbox.
+    Map<Id, Request_Category__c> categories =
+        new Map<Id, Request_Category__c>([
+            SELECT Id, SLA_Hours__c
+            FROM Request_Category__c
+            WHERE Id IN :categoryIds
+        ]);
 
-## Common Salesforce CLI Commands
+    for (Service_Request__c request : Trigger.new) {
 
-Here are common CLI commands that you'll use the most:
+        if (request.Request_Category__c != null &&
+            categories.containsKey(request.Request_Category__c) &&
+            (Trigger.isInsert ||
+             request.Request_Category__c !=
+             Trigger.oldMap.get(request.Id).Request_Category__c)) {
 
-- `sf org login web`: Authorize an org
-- `sf org open`: Open your org in a browser
-- `sf org create scratch`: Create a scratch org
-- `sf project deploy start`: Deploy metadata to your org
-- `sf project retrieve start`: Retrieve metadata from your org
-- `sf template generate <artifact>`: Scaffold new components, such as Apex classes and triggers, LWC components, Lightning apps, and more
-- `sf apex <command>`: Run Apex tests, run anonymous Apex blocks, and view logs
-- `sf data <command>`: Work with test data
-- `sf alias <command>`: Manage org aliases
-- `sf config <command>`: Configure CLI settings
+            Decimal slaHours =
+                categories.get(request.Request_Category__c).SLA_Hours__c;
 
-## Use Agentforce Vibes to Build Lightning Apps
+            if (slaHours != null) {
+                request.SLA_Deadline__c =
+                    System.now().addSeconds((Integer)(slaHours * 3600));
+            }
+        }
+    }
+}
+```
 
-Transform your ideas into custom Lightning apps that extend CRM workflows directly in Lightning Experience. Through natural conversations with Agentforce Vibes, implement custom objects and fields, complex business logic, and dynamic UI components. See [Build a Lightning App Using Agentforce Vibes](https://developer.salesforce.com/docs/platform/einstein-for-devs/guide/lexapp-overview.html).
+### Auto escalation: `ServiceRequestAutoEscalation`
+Escalates an unresolved request that is past its deadline when the record is saved.
 
-## Additional Resources
+```apex
+trigger ServiceRequestAutoEscalation on Service_Request__c (before insert, before update) {
 
-- [Agentforce Vibes Developer Guide](https://developer.salesforce.com/docs/platform/einstein-for-devs/guide/einstein-overview.html)
-- [Salesforce CLI Installation Guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_intro.htm)
-- [Salesforce DX Developer Guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/)
-- [Salesforce CLI Command Reference](https://developer.salesforce.com/docs/atlas.en-us.sfdx_cli_reference.meta/sfdx_cli_reference/)
-- [Salesforce CLI Plugin Development Guide](https://developer.salesforce.com/docs/platform/salesforce-cli-plugin/guide/conceptual-overview.html)
-- [Salesforce VS Code Extensions Documentation](https://developer.salesforce.com/tools/vscode/)
+    for (Service_Request__c request : Trigger.new) {
 
+        Boolean isUnresolved =
+            request.Request_Status__c != 'Resolved' &&
+            request.Request_Status__c != 'Closed';
+
+        if (request.SLA_Deadline__c != null &&
+            request.SLA_Deadline__c < System.now() &&
+            isUnresolved) {
+
+            request.Escalated__c = true;
+
+            if (String.isBlank(request.Escalation_Reason__c)) {
+                request.Escalation_Reason__c =
+                    'SLA deadline exceeded without resolution.';
+            }
+        }
+    }
+}
+```
+
+### Closure validation: `ServiceRequestClosureValidation`
+Blocks closing a request without resolution notes.
+
+```apex
+trigger ServiceRequestClosureValidation on Service_Request__c (before update) {
+
+    for (Service_Request__c request : Trigger.new) {
+
+        Service_Request__c oldRequest = Trigger.oldMap.get(request.Id);
+
+        if (request.Request_Status__c == 'Closed' &&
+            oldRequest.Request_Status__c != 'Closed' &&
+            String.isBlank(request.Resolution_Notes__c)) {
+
+            request.addError(
+                'Resolution Notes are required before closing a Service Request.'
+            );
+        }
+    }
+}
+```
+
+## Validation rules
+- `Require_Request_Details`: Customer, Branch and Category are required.
+- `Require_Escalation_Reason`: an escalated request needs a reason.
+- `Require_Actual_Resolution_Date`: Resolved needs a resolution date.
+- `Require_Resolution_Notes`: Closed needs resolution notes.
+- `Validate_SLA_Deadline`: the deadline cannot be before creation.
+
+## Security
+Permission sets `Branch_Manager` and `Branch_Service_Executive`, Private org-wide defaults for the main objects, and field history on key request fields.
+
+## Reports and dashboard
+Service Request Summary Dashboard: requests by branch, requests by priority, escalated requests, SLA performance and branch workload.
+
+## Testing
+Three Apex test classes; overall code coverage 87%.
+
+## Deploy
+```bash
+sf org login web --alias meridian
+sf project deploy start --target-org meridian
+sf apex run test --target-org meridian --code-coverage --result-format human
+```
+The queue members, the queue ID in the assignment flow, one record ID in the registration flow and the two tests that read existing data are specific to the original org. Update them before using a new one.
+
+## Known issues
+- Assignment flow changes the owner but does not save it.
+- SLA breach flow's update step sets no field values.
+- Register flow passes category names instead of record IDs, and its choice lists are mixed up.
+- Closure flow overwrites entered resolution notes.
+- Critical escalation flow replaces the escalation reason on every update.
